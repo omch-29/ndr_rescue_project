@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDR Rescue console</title>
+<style>body{margin:0;font:14px system-ui;background:#f5f6f8;color:#111}header{padding:12px 16px;background:#14213d;color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#metrics{display:flex;gap:10px;flex-wrap:wrap;padding:12px}.card{background:#fff;border-radius:8px;padding:10px 14px;min-width:110px}.card b{display:block;font-size:20px}
+#filters{display:flex;gap:8px;padding:0 12px 8px;flex-wrap:wrap}main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;padding:0 12px 12px}
+@media(max-width:800px){main{grid-template-columns:1fr}}section{background:#fff;border-radius:8px;padding:10px;overflow:auto;max-height:70vh}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid #eee}tr.row{cursor:pointer}tr.sel{background:#e8f0fe}
+.m{padding:6px 10px;border-radius:8px;margin:4px 0;background:#f0f0f0;white-space:pre-wrap}.customer{background:#d9fdd3}.ops{background:#fff3cd}input,select,button{padding:6px 8px}</style>
+<header><strong>NDR Rescue console</strong><span style="flex:1"></span><input id="tok" type="password" placeholder="Console token"><button id="poll">Fetch new NDRs</button></header>
+<div id="metrics"></div>
+<div id="filters"><input id="q" placeholder="Search AWB"><select id="status"></select><select id="reason"></select><select id="lang"></select></div>
+<main><section><table><thead><tr><th>AWB</th><th>Brand</th><th>Reason</th><th>Lang</th><th>Status</th><th>Outcome</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section id="detail">Select a conversation.</section></main>
+<script>
+const $=s=>document.getElementById(s);let sel=null,draft='';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+for(const[id,o]of[['status',['awaiting_reply','in_progress','resolved','needs_human','pending_tms','closed','opted_out']],['reason',['CUSTOMER_NOT_REACHABLE','ADDRESS_ISSUE','CUSTOMER_REFUSED','COD_NOT_READY','FUTURE_DELIVERY_REQUESTED']],['lang',['en','hi','hinglish','ta']]]){
+ $(id).append(new Option('All '+id,''),...o.map(v=>new Option(v,v)));$(id).onchange=refresh}
+$('q').oninput=refresh;$('tok').value=sessionStorage.getItem('tok')||'';$('tok').onchange=()=>{sessionStorage.setItem('tok',$('tok').value);refresh()};
+async function api(p,body){const r=await fetch('/api/ops/'+p,{method:body?'POST':'GET',headers:{'x-console-token':$('tok').value,'content-type':'application/json'},body:body&&JSON.stringify(body)});if(!r.ok)throw new Error((await r.json()).detail);return r.json()}
+$('poll').onclick=async()=>{try{alert('Started '+(await api('poll',{})).started+' chats');refresh()}catch(e){alert(e.message)}};
+async function refresh(){try{
+ const m=await api('metrics');$('metrics').replaceChildren(...[['Contacted',m.contacted],['Replied',m.replied],['Resolved',m.resolved],['Rescued',m.rescued+' ('+m.rescued_pct+'%)'],['Median mins',m.median_minutes_to_resolve??'-'],['Needs human',m.needs_human],['Est ₹ per rescue',m.est_cost_per_rescued_inr??'-']].map(([k,v])=>{const d=el('div',k,'card');d.append(el('b',v));return d}));
+ const p=new URLSearchParams({q:$('q').value,status:$('status').value,reason:$('reason').value,lang:$('lang').value});
+ $('rows').replaceChildren(...(await api('conversations?'+p)).conversations.map(c=>{const tr=el('tr',null,'row'+(c.id===sel?' sel':''));tr.append(...[c.awb,c.brand,c.reason,c.lang,c.status,c.outcome||''].map(v=>el('td',v)));tr.onclick=()=>{sel=c.id;draft='';refresh()};return tr}));
+ if(sel&&document.activeElement?.id!=='reply')await show()}catch(e){$('metrics').textContent=e.message}}
+async function show(){const c=await api('conversations/'+sel),d=$('detail');
+ const link=el('a','Open customer chat');link.href=`/chat/${c.id}?t=${c.token}`;link.target='_blank';
+ const take=el('button',c.human?'Return to agent':'Take over');take.onclick=async()=>{await api(`conversations/${sel}/takeover`,{on:!c.human});refresh()};
+ d.replaceChildren(el('h3',`${c.awb} · ${c.status}`),take,document.createTextNode(' '),link,...c.messages.map(m=>el('div',m.sender+': '+m.text,'m '+m.sender)));
+ if(c.human){const i=el('input');i.id='reply';i.value=draft;i.oninput=()=>draft=i.value;const b=el('button','Send');b.onclick=async()=>{try{await api(`conversations/${sel}/messages`,{text:i.value});draft='';i.blur();refresh()}catch(e){alert(e.message)}};d.append(i,b)}
+ d.append(el('h4','Shipment timeline'),...c.timeline.map(t=>el('div',`${new Date(t.at*1000).toLocaleString()}  ${t.kind}  ${t.detail}`)))}
+refresh();setInterval(refresh,5000);
+</script>

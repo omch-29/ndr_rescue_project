@@ -1,0 +1,6 @@
+{
+  "default": {"tone": "polite", "languages": ["en", "hi", "hinglish", "ta"], "actions": ["reattempt", "address_update", "prepaid", "rto"]},
+  "boAt": {"tone": "casual"},
+  "Plum": {"tone": "polite"},
+  "Lenskart Lite": {"actions": ["reattempt", "address_update", "rto"]}
+}

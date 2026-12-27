@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dellivery chat</title>
+<style>body{margin:0;font:15px system-ui;background:#efeae2;display:flex;flex-direction:column;height:100dvh}
+header{background:#075e54;color:#fff;padding:14px}#log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 10px;border-radius:8px;background:#fff;white-space:pre-wrap;color:#111}.customer{align-self:flex-end;background:#d9fdd3}
+form{display:flex;gap:8px;padding:8px}input{flex:1;padding:12px;border:0;border-radius:20px}button{border:0;border-radius:20px;background:#075e54;color:#fff;padding:0 18px}</style>
+<header>Dellivery delivery help</header><div id="log"></div>
+<form id="f"><input id="i" autocomplete="off" placeholder="Type a message"><button>Send</button></form>
+<script>
+const id=location.pathname.split('/').pop(),t=new URLSearchParams(location.search).get('t')||'',url=`/api/chat/${id}?t=${encodeURIComponent(t)}`;
+const log=document.getElementById('log'),i=document.getElementById('i');let n=-1;
+async function load(){const r=await fetch(url);if(!r.ok){log.textContent='This chat link is not valid.';return}
+const m=(await r.json()).messages;if(m.length===n)return;n=m.length;log.replaceChildren(...m.map(x=>{const d=document.createElement('div');d.className='m '+x.sender;d.textContent=x.text;return d}));log.scrollTop=1e9}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const text=i.value.trim();if(!text)return;i.value='';
+await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})});load()};
+load();setInterval(load,3000);
+</script>
