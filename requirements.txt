@@ -2,10 +2,3 @@ fastapi>=0.110
 uvicorn>=0.29
 httpx>=0.27
 pytest>=8
-
-
-
-$env:TMS_API_KEY="tf135c697 tms_dc41df7bdb023da4d25c60d90e133d27745b"
-$env:CONSOLE_TOKEN="dev"
-$env:ENABLE_EVAL_HOOKS="1"
-python -m uvicorn app.main:app --port 8000
