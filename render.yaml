@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - {key: ENABLE_EVAL_HOOKS, value: "1"}
+      - {key: CONSOLE_TOKEN, generateValue: true}
+      - {key: TMS_API_KEY, sync: false}
+      - {key: LLM_BASE_URL, sync: false}
+      - {key: LLM_API_KEY, sync: false}
+      - {key: LLM_MODEL, sync: false}
