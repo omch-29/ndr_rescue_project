@@ -52,3 +52,36 @@ Eval result: 300/300 (rules only, local mock). The samples are templated and the
 - The webhook is unauthenticated; it only re-reads the named shipment from the TMS.
 - No real WhatsApp delivery or voice calls; the chat link is not sent to the customer's phone.
 - Address parsing is pattern-based; unusual addresses go through follow-up questions or to ops.
+
+## Test logins
+| What | Where | Credential |
+|---|---|---|
+| Ops console | `<DEPLOYED_URL>/console` | Console token: `<FILL IN: the CONSOLE_TOKEN set on the host>` (type it in the box at the top right) |
+| Customer chat | link in the console row ("Open customer chat") | none; the link carries a private token |
+| Test endpoints | `POST /api/eval/conversations`, `POST /api/eval/conversations/{id}/messages` | none; send your own `tms_api_key` in the body |
+
+There are no user accounts; the console uses one shared token. Run with `.env` (copy `.env.example`) or real environment variables.
+
+## Feature status
+| Item | Status | Notes |
+|---|---|---|
+| M1 Discovery note | Done | `docs/discovery.md` |
+| M2 TMS client: retries, rate limit, pagination, idempotent writes | Done | proven on the real sandbox (`scripts/e2e_live.py`) and with simulated lost responses |
+| M3 Conversation agent, 4 languages, confirm-back, one reminder, polite close | Done | rules and fixed templates; optional model fallback is off by default |
+| M4 Write-back and per-shipment timeline | Done | |
+| M5 Ops console: filters, conversation view, takeover, metrics | Done | one shared token, polls every 5 s |
+| M6 Safety: PII masking, no promises, STOP | Done | |
+| G1 Eval harness and cost per rescued shipment | Done | 300/300 on templated samples; cost is an assumption |
+| G2 Per-brand config | Done | `app/brands.json`: tone, languages, allowed actions |
+| Bonus: pincode serviceability check | Done | |
+| Bonus: Hindi and Tamil script replies | Done | |
+| Bonus: outbound voice call | Not built | |
+| Real WhatsApp delivery | Not built | web chat only |
+| Quiet hours, authenticated webhook, multi-instance scale | Not built | see Known limits |
+
+## AI usage log
+This project was built with Claude (Anthropic) as a coding assistant, directed by me.
+- **AI wrote:** first drafts of the application code, tests, mock TMS, eval script, discovery note and walkthrough notes.
+- **I did:** chose the scope, ran the tests and the live sandbox scripts (`probe_tms`, `e2e_live`) on my own machine, deployed, and reviewed the results.
+- **AI found by testing, then fixed:** phrasing the rules missed, and an opt-out bug where sandbox customers share phone numbers.
+- **At runtime:** no AI model is called by default. The optional fallback only receives masked text with no digits or address wording.
