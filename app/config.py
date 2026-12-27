@@ -1,6 +1,17 @@
 import json, os
 from pathlib import Path
 
+def _load_dotenv():
+    f = Path(".env")
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+_load_dotenv()
+
 def env(name, default=""):
     return os.environ.get(name, default)
 
